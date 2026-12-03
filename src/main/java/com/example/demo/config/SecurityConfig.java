@@ -102,6 +102,19 @@ public class SecurityConfig {
 
     @Bean
     @Order(2)
+    public SecurityFilterChain adminApiSecurityFilterChain(HttpSecurity http) throws Exception {
+        http
+                .securityMatcher("/api/admin/**")
+                .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.IF_REQUIRED))
+                .exceptionHandling(exceptions -> exceptions
+                        .authenticationEntryPoint((request, response, exception) -> response.sendError(401))
+                        .accessDeniedHandler((request, response, exception) -> response.sendError(403)))
+                .authorizeHttpRequests(auth -> auth.anyRequest().hasRole("ADMIN"));
+        return http.build();
+    }
+
+    @Bean
+    @Order(3)
     public SecurityFilterChain apiSecurityFilterChain(
             HttpSecurity http, JwtAuthenticationConverter jwtAuthenticationConverter) throws Exception {
         http
@@ -123,11 +136,7 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.POST, "/api/auth/bootstrap", "/api/auth/login",
                                 "/api/auth/refresh", "/api/auth/logout").permitAll()
                         .requestMatchers("/api/users/**", "/api/teams/**", "/api/escalation-policies/**",
-                                "/api/dashboard/**").hasRole("ADMIN")
-                        .requestMatchers(HttpMethod.POST, "/api/services/**").hasRole("ADMIN")
-                        .requestMatchers(HttpMethod.PUT, "/api/services/**").hasRole("ADMIN")
-                        .requestMatchers(HttpMethod.PATCH, "/api/services/**").hasRole("ADMIN")
-                        .requestMatchers(HttpMethod.DELETE, "/api/services/**").hasRole("ADMIN")
+                                "/api/dashboard/**", "/api/services/**").hasRole("ADMIN")
                         .anyRequest().authenticated())
                 .oauth2ResourceServer(oauth2 -> oauth2
                         .jwt(jwt -> jwt.jwtAuthenticationConverter(jwtAuthenticationConverter)));
@@ -135,7 +144,7 @@ public class SecurityConfig {
     }
 
     @Bean
-    @Order(3)
+    @Order(4)
     public SecurityFilterChain browserSecurityFilterChain(
             HttpSecurity http, AuthenticationProvider authenticationProvider) throws Exception {
         http
@@ -144,7 +153,7 @@ public class SecurityConfig {
                         .requestMatchers("/login", "/access-denied", "/css/**", "/js/**", "/images/**",
                                 "/favicon.ico").permitAll()
                         .requestMatchers(HttpMethod.GET, "/actuator/health").permitAll()
-                        .requestMatchers("/dashboard").hasRole("ADMIN")
+                        .requestMatchers("/dashboard", "/admin/**").hasRole("ADMIN")
                         .requestMatchers("/user/**").hasRole("USER")
                         .anyRequest().authenticated())
                 .formLogin(form -> form

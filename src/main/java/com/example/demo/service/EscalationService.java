@@ -42,10 +42,31 @@ public class EscalationService {
                 "Rejected by " + rejectedBy.getFirstName() + " " + rejectedBy.getLastName()
                         + ": " + reason
         );
+        rejectedEvent.setActorUserId(rejectedBy.getId());
         incident.addEvent(rejectedEvent);
         incidentEventRepository.save(rejectedEvent);
         advanceToNextLevel(incident, now, "Rejected by " + rejectedBy.getFirstName()
                 + " " + rejectedBy.getLastName());
+    }
+
+    @Transactional
+    public void escalateManually(Incident incident, String actorEmail, LocalDateTime now) {
+        if (incident.getStatus() != IncidentStatus.OPEN) {
+            throw new com.example.demo.exception.ConflictException("Only open incidents can be escalated");
+        }
+        if (incident.getAssignedUser() == null && incident.getCurrentEscalationLevel() != null
+                && incident.getCurrentEscalationLevel() > 0) {
+            throw new com.example.demo.exception.ConflictException("Escalation policy has already been exhausted");
+        }
+        var lastManualEscalation=incidentEventRepository.findFirstByIncident_IdAndEventTypeOrderByCreatedAtDesc(
+                incident.getId(),IncidentEventType.ESCALATED);
+        if (lastManualEscalation.isPresent()
+                && lastManualEscalation.get().getDescription().startsWith("Manually escalated by ")
+                && lastManualEscalation.get().getCreatedAt()!=null
+                && lastManualEscalation.get().getCreatedAt().isAfter(now.minusSeconds(10))) {
+            throw new com.example.demo.exception.ConflictException("A manual escalation was just applied to this incident");
+        }
+        advanceToNextLevel(incident, now, "Manually escalated by " + actorEmail);
     }
 
     private void advanceToNextLevel(Incident incident, LocalDateTime now, String cause) {

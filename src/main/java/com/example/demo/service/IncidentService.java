@@ -52,19 +52,24 @@ public class IncidentService {
         return incidentMapper.toIncidentResponse(incident);
     }
 
-    public IncidentResponse setAcknowledge(UUID uuid) {
+    public IncidentResponse setAcknowledge(UUID uuid, String actorEmail) {
         var incident = incidentRepository.findByIdForUpdate(uuid)
                 .orElseThrow(() -> new NoSuchElementException("Incident not found"));
-        return acknowledge(incident, "Incident acknowledged");
+        User actor=userRepository.findByEmailIgnoreCase(actorEmail).orElse(null);
+        return acknowledge(incident, "Incident acknowledged", actor);
     }
 
     public IncidentResponse acknowledgeForUser(UUID incidentId, String email) {
         User user = findUser(email);
         var incident = assignedIncidentForUpdate(incidentId, user);
-        return acknowledge(incident, "Incident acknowledged by " + user.getFirstName() + " " + user.getLastName());
+        return acknowledge(incident, "Incident acknowledged by " + user.getFirstName() + " " + user.getLastName(), user);
     }
 
     private IncidentResponse acknowledge(com.example.demo.entity.Incident incident, String eventDescription) {
+        return acknowledge(incident,eventDescription,null);
+    }
+
+    private IncidentResponse acknowledge(com.example.demo.entity.Incident incident, String eventDescription, User actor) {
 
         if (incident.getStatus() == IncidentStatus.RESOLVED) {
             throw new ConflictException("Resolved incident cannot be acknowledged");
@@ -82,6 +87,7 @@ public class IncidentService {
                 IncidentEventType.ACKNOWLEDGED,
                 eventDescription
         );
+        if (actor != null) event.setActorUserId(actor.getId());
 
         incident.addEvent(event);
         incidentEventRepository.save(event);
@@ -90,19 +96,24 @@ public class IncidentService {
         return incidentMapper.toIncidentResponse(savedIncident);
     }
 
-    public IncidentResponse setResolved(UUID uuid) {
+    public IncidentResponse setResolved(UUID uuid, String actorEmail) {
         var incident = incidentRepository.findByIdForUpdate(uuid)
                 .orElseThrow(() -> new NoSuchElementException("Incident not found"));
-        return resolve(incident, "Incident resolved");
+        User actor=userRepository.findByEmailIgnoreCase(actorEmail).orElse(null);
+        return resolve(incident, "Incident resolved", actor);
     }
 
     public IncidentResponse resolveForUser(UUID incidentId, String email) {
         User user = findUser(email);
         var incident = assignedIncidentForUpdate(incidentId, user);
-        return resolve(incident, "Incident resolved by " + user.getFirstName() + " " + user.getLastName());
+        return resolve(incident, "Incident resolved by " + user.getFirstName() + " " + user.getLastName(), user);
     }
 
     private IncidentResponse resolve(com.example.demo.entity.Incident incident, String eventDescription) {
+        return resolve(incident,eventDescription,null);
+    }
+
+    private IncidentResponse resolve(com.example.demo.entity.Incident incident, String eventDescription, User actor) {
 
         if (incident.getStatus() == IncidentStatus.RESOLVED) {
             return incidentMapper.toIncidentResponse(incident);
@@ -117,6 +128,7 @@ public class IncidentService {
                 IncidentEventType.RESOLVED,
                 eventDescription
         );
+        if (actor != null) event.setActorUserId(actor.getId());
 
         incident.addEvent(event);
         incidentEventRepository.save(event);
@@ -152,24 +164,47 @@ public class IncidentService {
         return incident;
     }
 
-    public IncidentResponse assignIncident(@Valid AssignIncident assignIncident, UUID uuid) {
+    public IncidentResponse assignIncident(@Valid AssignIncident assignIncident, UUID uuid, String actorEmail) {
         
         var incident = incidentRepository.findByIdForUpdate(uuid).orElseThrow(()-> new NoSuchElementException("Incident not found"));
+        if (incident.getStatus() == IncidentStatus.RESOLVED) {
+            throw new ConflictException("Resolved incidents cannot be reassigned");
+        }
         var user = userRepository.findById(assignIncident.getUserId()).orElseThrow(()-> new NoSuchElementException("User not found"));
         if(!user.getTeam().getId().equals(incident.getService().getTeam().getId())){
 
             throw new ConflictException("Team conflict");
         }
 
+        User previous = incident.getAssignedUser();
+        if (previous != null && previous.getId().equals(user.getId())) {
+            throw new ConflictException("Incident is already assigned to this user");
+        }
         incident.setAssignedUser(user);
-        incident.setNextEscalationAt(null);
+        if (incident.getStatus() == IncidentStatus.OPEN) {
+            var policy = incident.getService().getTeam().getEscalationPolicy();
+            if (policy != null) {
+                var level = policy.getLevels().stream().filter(candidate -> candidate.getUser().getId().equals(user.getId()))
+                        .max(java.util.Comparator.comparingInt(com.example.demo.entity.EscalationLevel::getLevel)).orElse(null);
+                if (level != null) {
+                    incident.setCurrentEscalationLevel(level.getLevel());
+                    boolean further = policy.getLevels().stream().anyMatch(candidate -> candidate.getLevel() > level.getLevel()
+                            && !candidate.getUser().getId().equals(user.getId()));
+                    incident.setNextEscalationAt(further ? LocalDateTime.now().plusMinutes(level.getTimeoutMinutes()) : null);
+                }
+            }
+        }
 
         var savedIncident = incidentRepository.save(incident);
         var incidentEvent = new IncidentEvent(
                 savedIncident,
                 IncidentEventType.ASSIGNED,
-                "Incident assigned to " + user.getFirstName() + " " + user.getLastName()
+                "Incident reassigned from " + (previous == null ? "Unassigned" : previous.getFirstName()+" "+previous.getLastName()+" ("+previous.getId()+")")
+                        + " to " + user.getFirstName() + " " + user.getLastName() + " (" + user.getId() + ")"
         );
+        incidentEvent.setPreviousAssigneeId(previous==null?null:previous.getId());
+        incidentEvent.setNewAssigneeId(user.getId());
+        incidentEvent.setActorUserId(userRepository.findByEmailIgnoreCase(actorEmail).map(User::getId).orElse(null));
 
         savedIncident.addEvent(incidentEvent);
         incidentEventRepository.save(incidentEvent);

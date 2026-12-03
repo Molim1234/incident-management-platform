@@ -65,15 +65,12 @@ public class ServiceService {
         var status = List.of(IncidentStatus.OPEN, IncidentStatus.ACKNOWLEDGED);
         for(Services s:services){
             long activeIncidents = incidentRepository.numberOfOpenAndAcknowledgedByServiceId(s.getId(), status);
-            ServiceHealthStatus health;
-            if(activeIncidents==0){
-                health = ServiceHealthStatus.HEALTHY;
-            }else if(activeIncidents==1){
-                health = ServiceHealthStatus.DEGRADED;
-            }else{
-                health = ServiceHealthStatus.UNHEALTHY;
-            }
-            list.add(new ServiceHealthResponse(s.getId(), s.getName(), health, activeIncidents));
+            ServiceHealthStatus health = !s.isActive() ? ServiceHealthStatus.INACTIVE
+                    : s.getLastHealthStatus() == null ? ServiceHealthStatus.UNKNOWN : s.getLastHealthStatus();
+            if (health == ServiceHealthStatus.HEALTHY && activeIncidents > 0) health = ServiceHealthStatus.DEGRADED;
+            list.add(new ServiceHealthResponse(s.getId(), s.getName(), health, activeIncidents,
+                    s.getLastHealthCheckAt(), s.getLastSuccessfulHealthCheckAt(),
+                    s.getHealthResponseTimeMs(), s.getLastHealthError()));
         }
         return list;
     }

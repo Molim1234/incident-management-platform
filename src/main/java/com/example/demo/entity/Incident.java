@@ -7,7 +7,13 @@ import java.util.List;
 import java.util.UUID;
 
 @Entity
-@Table(name = "incidents")
+@Table(name = "incidents", indexes = {
+        @Index(name = "idx_incident_created_at", columnList = "created_at"),
+        @Index(name = "idx_incident_status_created", columnList = "status,created_at"),
+        @Index(name = "idx_incident_service_status", columnList = "service_id,status"),
+        @Index(name = "idx_incident_assignee_status", columnList = "assigned_user_id,status"),
+        @Index(name = "idx_incident_escalation_due", columnList = "status,next_escalation_at")
+})
 public class Incident {
 
     @Id

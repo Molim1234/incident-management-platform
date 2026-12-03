@@ -5,7 +5,10 @@ import java.time.LocalDateTime;
 import java.util.UUID;
 
 @Entity
-@Table(name = "incident_events")
+@Table(name = "incident_events", indexes = {
+        @Index(name = "idx_event_incident_type_time", columnList = "incident_id,event_type,created_at"),
+        @Index(name = "idx_event_actor_time", columnList = "actor_user_id,created_at")
+})
 public class IncidentEvent {
 
     @Id
@@ -25,6 +28,9 @@ public class IncidentEvent {
 
     @Column(nullable = false)
     private LocalDateTime createdAt;
+    @Column(name = "actor_user_id") private UUID actorUserId;
+    @Column(name = "previous_assignee_id") private UUID previousAssigneeId;
+    @Column(name = "new_assignee_id") private UUID newAssigneeId;
 
     @PrePersist
     protected void onCreate() {
@@ -75,6 +81,12 @@ public class IncidentEvent {
     public LocalDateTime getCreatedAt() {
         return createdAt;
     }
+    public UUID getActorUserId() { return actorUserId; }
+    public void setActorUserId(UUID actorUserId) { this.actorUserId = actorUserId; }
+    public UUID getPreviousAssigneeId() { return previousAssigneeId; }
+    public void setPreviousAssigneeId(UUID previousAssigneeId) { this.previousAssigneeId = previousAssigneeId; }
+    public UUID getNewAssigneeId() { return newAssigneeId; }
+    public void setNewAssigneeId(UUID newAssigneeId) { this.newAssigneeId = newAssigneeId; }
 
     public void setCreatedAt(LocalDateTime createdAt) {
         this.createdAt = createdAt;

@@ -4,5 +4,7 @@ package com.example.demo.entity;
 public enum ServiceHealthStatus {
     HEALTHY,
     DEGRADED,
-    UNHEALTHY
+    UNHEALTHY,
+    INACTIVE,
+    UNKNOWN
 }

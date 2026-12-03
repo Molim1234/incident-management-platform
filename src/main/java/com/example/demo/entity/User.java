@@ -4,7 +4,9 @@ import jakarta.persistence.*;
 import java.util.UUID;
 
 @Entity
-@Table(name = "users")
+@Table(name = "users", indexes = {
+        @Index(name = "idx_user_team_role", columnList = "team_id,role")
+})
 public class User {
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)

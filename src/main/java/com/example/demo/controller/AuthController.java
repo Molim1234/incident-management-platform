@@ -5,6 +5,7 @@ import com.example.demo.dto.BootstrapRequest;
 import com.example.demo.dto.LoginRequest;
 import com.example.demo.dto.RefreshTokenRequest;
 import com.example.demo.service.AuthService;
+import com.example.demo.service.AuditLogService;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
@@ -13,9 +14,11 @@ import org.springframework.web.bind.annotation.*;
 @RequestMapping("/api/auth")
 public class AuthController {
     private final AuthService authService;
+    private final AuditLogService auditLogService;
 
-    public AuthController(AuthService authService) {
+    public AuthController(AuthService authService,AuditLogService auditLogService) {
         this.authService = authService;
+        this.auditLogService=auditLogService;
     }
 
     @PostMapping("/bootstrap")
@@ -26,7 +29,9 @@ public class AuthController {
 
     @PostMapping("/login")
     public AuthResponse login(@Valid @RequestBody LoginRequest request) {
-        return authService.login(request);
+        AuthResponse response=authService.login(request);
+        auditLogService.record(null,request.getEmail(),"LOGIN","SESSION",null,"User signed in through the API",null);
+        return response;
     }
 
     @PostMapping("/refresh")
@@ -37,6 +42,7 @@ public class AuthController {
     @PostMapping("/logout")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void logout(@Valid @RequestBody RefreshTokenRequest request) {
-        authService.logout(request.getRefreshToken());
+        String email=authService.logout(request.getRefreshToken());
+        if(email!=null) auditLogService.record(null,email,"LOGOUT","SESSION",null,"User signed out through the API",null);
     }
 }

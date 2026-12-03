@@ -103,8 +103,10 @@ public class AuthService {
     }
 
     @Transactional
-    public void logout(String rawRefreshToken) {
+    public String logout(String rawRefreshToken) {
+        var stored=refreshTokenRepository.findByTokenHashAndRevokedFalse(jwtService.hashToken(rawRefreshToken)).orElse(null);
         refreshTokenRepository.revokeByTokenHash(jwtService.hashToken(rawRefreshToken));
+        return stored==null?null:stored.getUser().getEmail();
     }
 
     private String normalizeEmail(String email) {

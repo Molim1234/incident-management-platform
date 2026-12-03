@@ -66,6 +66,21 @@ class EscalationServiceTest {
         assertEquals(LockModeType.PESSIMISTIC_WRITE, lock.value());
     }
 
+    @Test
+    void duplicateManualEscalationInShortWindowIsRejected() {
+        IncidentRepository incidents=mock(IncidentRepository.class);
+        IncidentEventRepository events=mock(IncidentEventRepository.class);
+        Incident incident=incidentWithPolicy(true);
+        IncidentEvent previous=new IncidentEvent(incident,IncidentEventType.ESCALATED,"Manually escalated by admin@example.test; reassigned");
+        previous.setCreatedAt(LocalDateTime.now().minusSeconds(2));
+        when(events.findFirstByIncident_IdAndEventTypeOrderByCreatedAtDesc(incident.getId(),IncidentEventType.ESCALATED))
+                .thenReturn(java.util.Optional.of(previous));
+
+        assertThrows(com.example.demo.exception.ConflictException.class,
+                ()->new EscalationService(incidents,events).escalateManually(incident,"admin@example.test",LocalDateTime.now()));
+        verify(incidents,never()).save(any());
+    }
+
     private static Incident incidentWithPolicy(boolean hasNextLevel) {
         Team team = new Team("Platform");
         team.setId(UUID.randomUUID());

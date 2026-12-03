@@ -43,6 +43,16 @@ public class TeamService {
         return teamMapper.toTeamResponseList(list);
     }
 
+    @Transactional
+    public TeamResponse updateTeam(UUID id, String name) {
+        var team=teamRepository.findById(id).orElseThrow(()->new java.util.NoSuchElementException("Team not found"));
+        if (teamRepository.existsByNameIgnoreCase(name) && !team.getName().equalsIgnoreCase(name))
+            throw new ConflictException("A team with this name already exists");
+        team.setName(name.trim());
+        if (team.getEscalationPolicy()!=null) team.getEscalationPolicy().setName(name.trim());
+        return teamMapper.toTeamResponse(teamRepository.save(team));
+    }
+
     public TeamResponse getTeam(UUID uuid) {
         var team = teamRepository.findById(uuid).orElseThrow(()-> new NoSuchElementException("Team not found"));
         return teamMapper.toTeamResponse(team);

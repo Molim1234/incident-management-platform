@@ -28,6 +28,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @WebMvcTest(controllers = {
         BrowserAuthController.class,
         DashboardPageController.class,
+        com.example.demo.controller.AdminPagesController.class,
         UserPagesController.class,
         UserIncidentController.class
 })
@@ -74,6 +75,12 @@ class BrowserSecurityTest {
         mvc.perform(get("/dashboard").session((MockHttpSession) login.getRequest().getSession(false)))
                 .andExpect(status().isOk())
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("Dashboard")));
+        for (String path : java.util.List.of("/admin", "/admin/incidents", "/admin/incidents/"+java.util.UUID.randomUUID(),
+                "/admin/analytics", "/admin/services-health", "/admin/team-performance", "/admin/audit",
+                "/admin/services", "/admin/services/"+java.util.UUID.randomUUID(), "/admin/teams-users")) {
+            mvc.perform(get(path).session((MockHttpSession) login.getRequest().getSession(false)))
+                    .andExpect(status().isOk());
+        }
     }
 
     @Test
@@ -101,5 +108,14 @@ class BrowserSecurityTest {
     void userApiAcceptsSessionRoleWhileAdminApiStillRequiresBearerJwt() throws Exception {
         mvc.perform(get("/api/dashboard"))
                 .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void adminPagesAndSessionAdminApiAreForbiddenToUser() throws Exception {
+        var login=mvc.perform(post("/login").with(csrf()).param("username","user@example.test").param("password","correct"))
+                .andExpect(status().is3xxRedirection()).andReturn();
+        var session=(MockHttpSession)login.getRequest().getSession(false);
+        mvc.perform(get("/admin/analytics").session(session)).andExpect(status().isForbidden());
+        mvc.perform(get("/api/admin/overview").session(session)).andExpect(status().isForbidden());
     }
 }

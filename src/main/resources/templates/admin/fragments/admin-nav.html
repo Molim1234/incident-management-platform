@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org"><body>
+<aside class="admin-sidebar" th:fragment="sidebar(active)">
+  <a class="admin-brand" th:href="@{/dashboard}"><span class="brand-mark">+</span>Incident<span>Desk</span></a>
+  <p class="nav-caption">ADMIN OPERATIONS</p>
+  <nav class="admin-nav">
+    <a th:href="@{/dashboard}" th:class="${active == 'overview' ? 'selected' : ''}">▦ <span>Overview</span></a>
+    <a th:href="@{/admin/incidents}" th:class="${active == 'incidents' ? 'selected' : ''}">◉ <span>All Incidents</span></a>
+    <a th:href="@{/admin/analytics}" th:class="${active == 'analytics' ? 'selected' : ''}">⌁ <span>Incident Analytics</span></a>
+    <a th:href="@{/admin/services-health}" th:class="${active == 'health' ? 'selected' : ''}">◌ <span>Services Health</span></a>
+    <a th:href="@{/admin/team-performance}" th:class="${active == 'teams' ? 'selected' : ''}">♧ <span>Team Performance</span></a>
+    <a th:href="@{/admin/audit}" th:class="${active == 'audit' ? 'selected' : ''}">≡ <span>Audit Log</span></a>
+  </nav>
+  <p class="nav-caption secondary-caption">CONFIGURATION</p>
+  <nav class="admin-nav">
+    <a th:href="@{/admin/services}" th:class="${active == 'services' ? 'selected' : ''}">⌘ <span>Services</span></a>
+    <a th:href="@{/admin/teams-users}" th:class="${active == 'users' ? 'selected' : ''}">♙ <span>Teams &amp; Users</span></a>
+  </nav>
+  <div class="admin-sidebar-bottom"><span class="online-dot"></span> Incident operations
+    <form th:action="@{/logout}" method="post"><input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"><button>↪ Log out</button></form>
+  </div>
+</aside>
+</body></html>

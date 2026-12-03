@@ -15,6 +15,6 @@ public class DashboardPageController {
     @GetMapping("/dashboard")
     public String dashboard(Model model) {
         model.addAttribute("dashboard", dashboardService.dashboardResponse());
-        return "dashboard";
+        return "admin/overview";
     }
 }
