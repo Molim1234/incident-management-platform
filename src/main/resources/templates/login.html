@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="sr" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#f4f7fb">
+    <title>Prijava | Incident Desk</title>
+    <link rel="stylesheet" th:href="@{/css/auth.css}">
+</head>
+<body>
+<main class="auth-layout">
+    <section class="auth-brand-panel" aria-label="Incident Desk">
+        <a class="brand" th:href="@{/login}">
+            <span class="brand-mark" aria-hidden="true">✓</span>
+            <span>Incident<span class="brand-light">Desk</span></span>
+        </a>
+        <div class="brand-message">
+            <p class="eyebrow">INCIDENT MANAGEMENT</p>
+            <h1>Stay ahead of every incident.</h1>
+            <p class="brand-copy">A focused workspace for understanding service health and responding with confidence.</p>
+        </div>
+        <div class="brand-footer"><span class="live-dot"></span> Incident operations workspace</div>
+    </section>
+
+    <section class="auth-main">
+        <div class="auth-card">
+            <div class="mobile-brand"><span class="brand-mark" aria-hidden="true">✓</span> Incident<span>Desk</span></div>
+            <p class="eyebrow">WELCOME BACK</p>
+            <h2>Prijava</h2>
+            <p class="form-intro">Unesite svoje podatke za pristup dashboardu.</p>
+
+            <div class="notice notice-error" role="alert" th:if="${param.error != null}">
+                Wrong email or password. Please try again.
+            </div>
+            <div class="notice notice-success" role="status" th:if="${param.logout}">
+                Uspešno ste se odjavili.
+            </div>
+
+            <form class="login-form" th:action="@{/login}" method="post">
+                <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+                <label for="username">Korisničko ime <span>(e-mail)</span></label>
+                <input id="username" name="username" type="text" autocomplete="username" required autofocus>
+
+                <label for="password">Lozinka</label>
+                <input id="password" name="password" type="password" autocomplete="current-password" required>
+
+                <button type="submit">Prijavi se <span aria-hidden="true">→</span></button>
+            </form>
+            <p class="security-note"><span aria-hidden="true">▣</span> Pristup je omogućen samo korisnicima sa ADMIN ulogom.</p>
+        </div>
+        <footer class="auth-footer">Incident Desk <span>·</span> Secure sign in</footer>
+    </section>
+</main>
+</body>
+</html>
