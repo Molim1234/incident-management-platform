@@ -10,4 +10,6 @@ public interface IncidentEventRepository extends JpaRepository<IncidentEvent, UU
 
     List<IncidentEvent> findAllByIncident_IdOrderByCreatedAtAsc(UUID incidentId);
 
+    List<IncidentEvent> findAllByIncident_IdInOrderByCreatedAtAsc(List<UUID> incidentIds);
+
 }

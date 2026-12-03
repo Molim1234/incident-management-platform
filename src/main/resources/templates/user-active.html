@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="_csrf" th:content="${_csrf.token}"><meta name="_csrf_header" th:content="${_csrf.headerName}">
+    <title>My Active Incidents | Incident Desk</title><link rel="stylesheet" th:href="@{/css/user-app.css}">
+    <script th:src="@{/js/user-app.js}" defer></script>
+</head>
+<body data-user-view="active">
+<div class="user-shell"><div th:replace="~{fragments/user-nav :: sidebar('active')}"></div>
+    <main class="user-main"><header class="user-topbar"><div class="breadcrumb">My workspace <span>/</span> <strong>My Active Incidents</strong></div><div class="topbar-right"><span class="live-dot"></span> Active work</div></header>
+        <div class="user-content"><section class="user-heading"><div><p class="eyebrow">IN PROGRESS</p><h1>My Active Incidents</h1><p class="subtitle">Track, acknowledge, and resolve incidents currently assigned to you.</p></div></section>
+            <section class="user-panel"><div class="panel-heading"><div><p class="eyebrow">OPEN + ACKNOWLEDGED</p><h2>Active queue</h2></div></div><div class="incident-list" data-incident-list data-source="ACTIVE"></div></section>
+            <div class="page-footer">Incident Desk <span>·</span> Active incident queue</div>
+        </div>
+    </main>
+</div>
+<div class="toast" role="status" aria-live="polite"></div>
+</body>
+</html>

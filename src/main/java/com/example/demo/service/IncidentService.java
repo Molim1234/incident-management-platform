@@ -10,6 +10,8 @@ import com.example.demo.mapper.IncidentMapper;
 import com.example.demo.repository.IncidentEventRepository;
 import com.example.demo.repository.IncidentRepository;
 import com.example.demo.repository.UserRepository;
+import com.example.demo.entity.User;
+import org.springframework.security.access.AccessDeniedException;
 import jakarta.transaction.Transactional;
 import jakarta.validation.Valid;
 import org.springframework.stereotype.Service;
@@ -27,12 +29,16 @@ public class IncidentService {
     private final IncidentMapper incidentMapper;
     private final IncidentEventRepository incidentEventRepository;
     private final UserRepository userRepository;
+    private final EscalationService escalationService;
 
-    public IncidentService(IncidentRepository incidentRepository, IncidentMapper incidentMapper, IncidentEventRepository incidentEventRepository, UserRepository userRepository) {
+    public IncidentService(IncidentRepository incidentRepository, IncidentMapper incidentMapper,
+                           IncidentEventRepository incidentEventRepository, UserRepository userRepository,
+                           EscalationService escalationService) {
         this.incidentRepository = incidentRepository;
         this.incidentMapper = incidentMapper;
         this.incidentEventRepository = incidentEventRepository;
         this.userRepository = userRepository;
+        this.escalationService = escalationService;
     }
 
     public List<IncidentResponse> getAllIncidents() {
@@ -47,9 +53,18 @@ public class IncidentService {
     }
 
     public IncidentResponse setAcknowledge(UUID uuid) {
-
         var incident = incidentRepository.findByIdForUpdate(uuid)
                 .orElseThrow(() -> new NoSuchElementException("Incident not found"));
+        return acknowledge(incident, "Incident acknowledged");
+    }
+
+    public IncidentResponse acknowledgeForUser(UUID incidentId, String email) {
+        User user = findUser(email);
+        var incident = assignedIncidentForUpdate(incidentId, user);
+        return acknowledge(incident, "Incident acknowledged by " + user.getFirstName() + " " + user.getLastName());
+    }
+
+    private IncidentResponse acknowledge(com.example.demo.entity.Incident incident, String eventDescription) {
 
         if (incident.getStatus() == IncidentStatus.RESOLVED) {
             throw new ConflictException("Resolved incident cannot be acknowledged");
@@ -65,7 +80,7 @@ public class IncidentService {
         IncidentEvent event = new IncidentEvent(
                 incident,
                 IncidentEventType.ACKNOWLEDGED,
-                "Incident acknowledged"
+                eventDescription
         );
 
         incident.addEvent(event);
@@ -76,9 +91,18 @@ public class IncidentService {
     }
 
     public IncidentResponse setResolved(UUID uuid) {
-
         var incident = incidentRepository.findByIdForUpdate(uuid)
                 .orElseThrow(() -> new NoSuchElementException("Incident not found"));
+        return resolve(incident, "Incident resolved");
+    }
+
+    public IncidentResponse resolveForUser(UUID incidentId, String email) {
+        User user = findUser(email);
+        var incident = assignedIncidentForUpdate(incidentId, user);
+        return resolve(incident, "Incident resolved by " + user.getFirstName() + " " + user.getLastName());
+    }
+
+    private IncidentResponse resolve(com.example.demo.entity.Incident incident, String eventDescription) {
 
         if (incident.getStatus() == IncidentStatus.RESOLVED) {
             return incidentMapper.toIncidentResponse(incident);
@@ -91,7 +115,7 @@ public class IncidentService {
         IncidentEvent event = new IncidentEvent(
                 incident,
                 IncidentEventType.RESOLVED,
-                "Incident resolved"
+                eventDescription
         );
 
         incident.addEvent(event);
@@ -99,6 +123,33 @@ public class IncidentService {
 
         var savedIncident = incidentRepository.save(incident);
         return incidentMapper.toIncidentResponse(savedIncident);
+    }
+
+    public IncidentResponse rejectForUser(UUID incidentId, String email, String reason) {
+        User user = findUser(email);
+        var incident = assignedIncidentForUpdate(incidentId, user);
+        if (incident.getStatus() != IncidentStatus.OPEN) {
+            throw new ConflictException("Only open incidents can be rejected");
+        }
+        escalationService.rejectIncident(incident, user, reason.trim(), LocalDateTime.now());
+        return incidentMapper.toIncidentResponse(incidentRepository.save(incident));
+    }
+
+    private User findUser(String email) {
+        return userRepository.findByEmailIgnoreCase(email)
+                .orElseThrow(() -> new NoSuchElementException("User not found"));
+    }
+
+    private com.example.demo.entity.Incident assignedIncidentForUpdate(UUID incidentId, User user) {
+        var incident = incidentRepository.findByIdForUpdate(incidentId)
+                .orElseThrow(() -> new NoSuchElementException("Incident not found"));
+        boolean sameAssignee = incident.getAssignedUser() != null
+                && incident.getAssignedUser().getId().equals(user.getId());
+        boolean sameTeam = incident.getService().getTeam().getId().equals(user.getTeam().getId());
+        if (!sameAssignee || !sameTeam) {
+            throw new AccessDeniedException("You are not authorized to manage this incident");
+        }
+        return incident;
     }
 
     public IncidentResponse assignIncident(@Valid AssignIncident assignIncident, UUID uuid) {
@@ -126,17 +177,19 @@ public class IncidentService {
     }
 
     public List<IncidentResponse> getIncidentsByUser(UUID userId) {
-        userRepository.findById(userId)
+        var user = userRepository.findById(userId)
                 .orElseThrow(() -> new NoSuchElementException("User not found"));
-        var listOfIncidentsByUser = incidentRepository.findIncidentsByAssignedUser_Id(userId);
+        var listOfIncidentsByUser = incidentRepository.findAllByAssignedUser_IdAndService_Team_IdOrderByCreatedAtDesc(
+                userId, user.getTeam().getId());
         return incidentMapper.toIncidentResponseList(listOfIncidentsByUser);
     }
 
     public List<IncidentResponse> getActiveIncidentsByUser(UUID userId) {
-        userRepository.findById(userId)
+        var user = userRepository.findById(userId)
                 .orElseThrow(() -> new NoSuchElementException("User not found"));
         var statuses = List.of(IncidentStatus.OPEN, IncidentStatus.ACKNOWLEDGED);
-        var listOfActiveIncidentsByUser = incidentRepository.findActiveIncidentsByUser_Id(userId, statuses);
+        var listOfActiveIncidentsByUser = incidentRepository.findActiveIncidentsByUserAndTeam(
+                userId, user.getTeam().getId(), statuses);
         return incidentMapper.toIncidentResponseList(listOfActiveIncidentsByUser);
     }
 }

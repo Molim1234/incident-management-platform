@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="_csrf" th:content="${_csrf.token}"><meta name="_csrf_header" th:content="${_csrf.headerName}">
+    <title>My Profile | Incident Desk</title><link rel="stylesheet" th:href="@{/css/user-app.css}">
+    <script th:src="@{/js/user-app.js}" defer></script>
+</head>
+<body data-user-view="profile">
+<div class="user-shell"><div th:replace="~{fragments/user-nav :: sidebar('profile')}"></div>
+    <main class="user-main"><header class="user-topbar"><div class="breadcrumb">My workspace <span>/</span> <strong>My Profile</strong></div><div class="topbar-right"><span class="live-dot"></span> Account details</div></header>
+        <div class="user-content"><section class="user-heading"><div><p class="eyebrow">YOUR ACCOUNT</p><h1>My Profile</h1><p class="subtitle">Your identity and team information.</p></div></section>
+            <section class="profile-card" data-profile-card><div class="loading-state">Loading your profile…</div></section>
+            <div class="page-footer">Incident Desk <span>·</span> Profile</div>
+        </div>
+    </main>
+</div>
+<div class="toast" role="status" aria-live="polite"></div>
+</body>
+</html>

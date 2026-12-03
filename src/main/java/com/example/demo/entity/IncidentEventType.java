@@ -5,5 +5,8 @@ public enum IncidentEventType {
     ACKNOWLEDGED,
     RESOLVED,
     ALERT_ADDED,
-    ASSIGNED
+    ASSIGNED,
+    REJECTED,
+    ESCALATED,
+    ESCALATION_EXHAUSTED
 }

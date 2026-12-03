@@ -89,6 +89,19 @@ public class SecurityConfig {
 
     @Bean
     @Order(1)
+    public SecurityFilterChain userApiSecurityFilterChain(HttpSecurity http) throws Exception {
+        http
+                .securityMatcher("/api/user/**")
+                .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.IF_REQUIRED))
+                .exceptionHandling(exceptions -> exceptions
+                        .authenticationEntryPoint((request, response, exception) -> response.sendError(401))
+                        .accessDeniedHandler((request, response, exception) -> response.sendError(403)))
+                .authorizeHttpRequests(auth -> auth.anyRequest().hasRole("USER"));
+        return http.build();
+    }
+
+    @Bean
+    @Order(2)
     public SecurityFilterChain apiSecurityFilterChain(
             HttpSecurity http, JwtAuthenticationConverter jwtAuthenticationConverter) throws Exception {
         http
@@ -122,7 +135,7 @@ public class SecurityConfig {
     }
 
     @Bean
-    @Order(2)
+    @Order(3)
     public SecurityFilterChain browserSecurityFilterChain(
             HttpSecurity http, AuthenticationProvider authenticationProvider) throws Exception {
         http
@@ -132,6 +145,7 @@ public class SecurityConfig {
                                 "/favicon.ico").permitAll()
                         .requestMatchers(HttpMethod.GET, "/actuator/health").permitAll()
                         .requestMatchers("/dashboard").hasRole("ADMIN")
+                        .requestMatchers("/user/**").hasRole("USER")
                         .anyRequest().authenticated())
                 .formLogin(form -> form
                         .loginPage("/login")
@@ -157,6 +171,13 @@ public class SecurityConfig {
                     new SimpleGrantedAuthority("ROLE_ADMIN"));
             if (isAdmin) {
                 response.sendRedirect(request.getContextPath() + "/dashboard");
+                return;
+            }
+
+            boolean isUser = authentication.getAuthorities().contains(
+                    new SimpleGrantedAuthority("ROLE_USER"));
+            if (isUser) {
+                response.sendRedirect(request.getContextPath() + "/user/dashboard");
                 return;
             }
 

@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="_csrf" th:content="${_csrf.token}"><meta name="_csrf_header" th:content="${_csrf.headerName}">
+    <title>Incoming Incidents | Incident Desk</title><link rel="stylesheet" th:href="@{/css/user-app.css}">
+    <script th:src="@{/js/user-app.js}" defer></script>
+</head>
+<body data-user-view="incoming">
+<div class="user-shell"><div th:replace="~{fragments/user-nav :: sidebar('incoming')}"></div>
+    <main class="user-main"><header class="user-topbar"><div class="breadcrumb">My workspace <span>/</span> <strong>Incoming Incidents</strong></div><div class="topbar-right"><span class="live-dot"></span> Response required</div></header>
+        <div class="user-content"><section class="user-heading"><div><p class="eyebrow">RESPONSE REQUIRED</p><h1>Incoming Incidents</h1><p class="subtitle">Acknowledge an incident to stop its escalation countdown, or reject it with a reason.</p></div></section>
+            <section class="user-panel"><div class="panel-heading"><div><p class="eyebrow">ASSIGNED TO YOU</p><h2>Waiting for acknowledgement</h2></div></div><div class="incident-list" data-incident-list data-source="INCOMING"></div></section>
+            <div class="page-footer">Incident Desk <span>·</span> Incoming queue</div>
+        </div>
+    </main>
+</div>
+<dialog class="reason-dialog" data-reject-dialog><form method="dialog" data-reject-form><p class="eyebrow">REJECT INCIDENT</p><h2>Why are you rejecting this incident?</h2><p class="subtitle">Your reason will be stored in the incident history, and the next eligible escalation level will be notified.</p><label for="rejection-reason">Reason</label><textarea id="rejection-reason" name="reason" rows="4" maxlength="2000" required></textarea><div class="dialog-actions"><button class="button button-quiet" value="cancel">Cancel</button><button class="button button-danger" type="button" data-confirm-reject>Reject incident</button></div></form></dialog>
+<div class="toast" role="status" aria-live="polite"></div>
+</body>
+</html>

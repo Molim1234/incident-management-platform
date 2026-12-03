@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="_csrf" th:content="${_csrf.token}"><meta name="_csrf_header" th:content="${_csrf.headerName}">
+    <title>My Resolved Incidents | Incident Desk</title><link rel="stylesheet" th:href="@{/css/user-app.css}">
+    <script th:src="@{/js/user-app.js}" defer></script>
+</head>
+<body data-user-view="resolved">
+<div class="user-shell"><div th:replace="~{fragments/user-nav :: sidebar('resolved')}"></div>
+    <main class="user-main"><header class="user-topbar"><div class="breadcrumb">My workspace <span>/</span> <strong>My Resolved Incidents</strong></div><div class="topbar-right"><span class="live-dot"></span> Resolved history</div></header>
+        <div class="user-content"><section class="user-heading"><div><p class="eyebrow">COMPLETED</p><h1>My Resolved Incidents</h1><p class="subtitle">Review completed incidents and their resolution history.</p></div></section>
+            <section class="user-panel"><div class="panel-heading"><div><p class="eyebrow">RESOLVED BY YOUR WORKFLOW</p><h2>Resolution history</h2></div></div>
+                <div class="list-toolbar"><label class="search-box"><span aria-hidden="true">⌕</span><input type="search" placeholder="Filter incidents…" data-filter-input></label><label class="sort-control">Sort by<select data-sort-select><option value="created-desc">Newest created</option><option value="created-asc">Oldest created</option><option value="resolved-desc">Recently resolved</option><option value="resolved-asc">Earliest resolved</option></select></label></div>
+                <div class="incident-list" data-incident-list data-source="RESOLVED"></div>
+            </section>
+            <div class="page-footer">Incident Desk <span>·</span> Resolution history</div>
+        </div>
+    </main>
+</div>
+<div class="toast" role="status" aria-live="polite"></div>
+</body>
+</html>

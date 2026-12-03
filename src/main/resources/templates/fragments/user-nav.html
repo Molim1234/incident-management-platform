@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<body>
+<aside class="sidebar" th:fragment="sidebar(active)" aria-label="User navigation">
+    <a class="brand" th:href="@{/user/dashboard}"><span class="brand-mark" aria-hidden="true">✓</span>
+        <span>Incident<span class="brand-light">Desk</span></span></a>
+    <p class="nav-label">MY WORKSPACE</p>
+    <nav class="main-nav">
+        <a th:href="@{/user/dashboard}" th:class="${active == 'dashboard' ? 'nav-link active' : 'nav-link'}"><span class="nav-icon">▦</span>My Dashboard</a>
+        <a th:href="@{/user/incoming}" th:class="${active == 'incoming' ? 'nav-link active' : 'nav-link'}"><span class="nav-icon">◉</span>Incoming Incidents</a>
+        <a th:href="@{/user/active}" th:class="${active == 'active' ? 'nav-link active' : 'nav-link'}"><span class="nav-icon">◷</span>My Active Incidents</a>
+        <a th:href="@{/user/resolved}" th:class="${active == 'resolved' ? 'nav-link active' : 'nav-link'}"><span class="nav-icon">✓</span>My Resolved Incidents</a>
+        <a th:href="@{/user/profile}" th:class="${active == 'profile' ? 'nav-link active' : 'nav-link'}"><span class="nav-icon">◎</span>My Profile</a>
+    </nav>
+    <div class="sidebar-bottom">
+        <div class="status-indicator"><span></span> Incident operations</div>
+        <form th:action="@{/logout}" method="post" class="sidebar-logout">
+            <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+            <button type="submit"><span aria-hidden="true">↪</span> Log out</button>
+        </form>
+    </div>
+</aside>
+</body>
+</html>

@@ -21,8 +21,10 @@ public class IncidentAccess {
         if (isAdmin(authentication)) {
             return true;
         }
-        return incidentRepository.existsByIdAndAssignedUser_EmailIgnoreCase(
-                incidentId, authentication.getName());
+        return userRepository.findByEmailIgnoreCase(authentication.getName())
+                .map(user -> incidentRepository.existsByIdAndAssignedUser_IdAndService_Team_Id(
+                        incidentId, user.getId(), user.getTeam().getId()))
+                .orElse(false);
     }
 
     public boolean canAccessUserIncidents(Authentication authentication, UUID userId) {

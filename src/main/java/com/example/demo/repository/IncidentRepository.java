@@ -6,6 +6,7 @@ import jakarta.persistence.LockModeType;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.repository.query.Param;
 
 import java.time.LocalDateTime;
@@ -34,11 +35,46 @@ public interface IncidentRepository extends JpaRepository<Incident, UUID> {
 
     List<Incident> findIncidentsByAssignedUser_Id(UUID assignedUserId);
 
+    @EntityGraph(attributePaths = {"service", "service.team", "assignedUser"})
+    List<Incident> findAllByAssignedUser_IdAndService_Team_IdOrderByCreatedAtDesc(
+            UUID assignedUserId, UUID teamId);
+
+    @EntityGraph(attributePaths = {"service", "service.team", "assignedUser"})
+    List<Incident> findTop5ByAssignedUser_IdAndService_Team_IdOrderByCreatedAtDesc(
+            UUID assignedUserId, UUID teamId);
+
+    @EntityGraph(attributePaths = {"service", "service.team", "assignedUser"})
+    List<Incident> findAllByAssignedUser_IdAndService_Team_IdAndStatusOrderByCreatedAtDesc(
+            UUID assignedUserId, UUID teamId, IncidentStatus status);
+
+    @EntityGraph(attributePaths = {"service", "service.team", "assignedUser"})
+    List<Incident> findAllByAssignedUser_IdAndService_Team_IdAndStatusInOrderByCreatedAtDesc(
+            UUID assignedUserId, UUID teamId, List<IncidentStatus> statuses);
+
+    @EntityGraph(attributePaths = {"service", "service.team", "assignedUser"})
+    Optional<Incident> findByIdAndAssignedUser_IdAndService_Team_Id(
+            UUID incidentId, UUID assignedUserId, UUID teamId);
+
+    long countByAssignedUser_IdAndService_Team_Id(UUID assignedUserId, UUID teamId);
+
+    long countByAssignedUser_IdAndService_Team_IdAndStatus(
+            UUID assignedUserId, UUID teamId, IncidentStatus status);
+
+    boolean existsByIdAndAssignedUser_IdAndService_Team_Id(
+            UUID incidentId, UUID assignedUserId, UUID teamId);
+
     boolean existsByIdAndAssignedUser_EmailIgnoreCase(UUID incidentId, String email);
 
     @Query("select i from Incident i where i.assignedUser.id = :userId and i.status in :statuses")
     List<Incident> findActiveIncidentsByUser_Id(
             @Param("userId") UUID userId,
+            @Param("statuses") List<IncidentStatus> statuses
+    );
+
+    @Query("select i from Incident i where i.assignedUser.id = :userId and i.service.team.id = :teamId and i.status in :statuses")
+    List<Incident> findActiveIncidentsByUserAndTeam(
+            @Param("userId") UUID userId,
+            @Param("teamId") UUID teamId,
             @Param("statuses") List<IncidentStatus> statuses
     );
 
