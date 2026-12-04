@@ -32,6 +32,7 @@ public class AdminOperationsService {
     private final AuditLogService audit;
     private final ServiceMonitoringService monitoring;
     private final UserService userService;
+    private final EscalationPolicyService escalationPolicyService;
     private final TeamService teamService;
     private final ServiceService serviceService;
 
@@ -279,7 +280,17 @@ public class AdminOperationsService {
     @Transactional
     public Object createUser(com.example.demo.dto.CreateUser request, Authentication actor) {
         var created=userService.createUser(request);
-        audit.record(actor,"USER_CREATED","USER",created.getId().toString(),"User created: "+created.getEmail(),null);
+        Integer escalationLevel = null;
+        if (request.getEscalationTimeoutMinutes() != null) {
+            var levelRequest = new com.example.demo.dto.AddEscalationLevelRequest();
+            levelRequest.setUserId(created.getId());
+            levelRequest.setTimeoutMinutes(request.getEscalationTimeoutMinutes());
+            escalationLevel = escalationPolicyService.addEscalationLevel(request.getTeamId(), levelRequest);
+            created.setEscalationLevel(escalationLevel);
+        }
+        String auditDescription = "User created: " + created.getEmail()
+                + (escalationLevel == null ? "" : "; escalation level " + escalationLevel + " assigned");
+        audit.record(actor,"USER_CREATED","USER",created.getId().toString(),auditDescription,null);
         return created;
     }
     @Transactional

@@ -3,6 +3,7 @@ package com.example.demo.dto;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Positive;
 import jakarta.validation.constraints.Size;
 import java.util.UUID;
 
@@ -22,6 +23,8 @@ public class CreateUser {
     private String password;
     @NotNull(message = "Team ID is required")
     private UUID teamId;
+    @Positive(message = "Escalation timeout must be greater than zero")
+    private Integer escalationTimeoutMinutes;
 
     public CreateUser() {}
     public CreateUser(String firstName, String lastName, String email, String password, UUID teamId) {
@@ -41,4 +44,6 @@ public class CreateUser {
     public void setPassword(String password) { this.password = password; }
     public UUID getTeamId() { return teamId; }
     public void setTeamId(UUID teamId) { this.teamId = teamId; }
+    public Integer getEscalationTimeoutMinutes() { return escalationTimeoutMinutes; }
+    public void setEscalationTimeoutMinutes(Integer escalationTimeoutMinutes) { this.escalationTimeoutMinutes = escalationTimeoutMinutes; }
 }

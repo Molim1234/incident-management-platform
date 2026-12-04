@@ -5,6 +5,7 @@ import com.example.demo.repository.IncidentEventRepository;
 import com.example.demo.repository.IncidentRepository;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 
@@ -14,6 +15,7 @@ import java.util.UUID;
 
 @Service
 @RequiredArgsConstructor
+@Slf4j
 public class EscalationService {
 
     private final IncidentRepository incidentRepository;
@@ -23,14 +25,26 @@ public class EscalationService {
     @Transactional
     public void checkIncidentsForEscalation() {
         LocalDateTime now = LocalDateTime.now();
+        log.info("Automatic escalation check started at {}", now);
 
         var incidents = incidentRepository.findOverdueIncidentsForEscalationForUpdate(
                 IncidentStatus.OPEN,
                 now
         );
+        log.info("Automatic escalation check found {} overdue open incident(s)", incidents.size());
 
         for (Incident incident : incidents) {
-            advanceToNextLevel(incident, now, "Acknowledgement deadline expired");
+            log.info("Processing overdue incident {}: status={}, level={}, assignee={}, nextEscalationAt={}",
+                    incident.getId(), incident.getStatus(), incident.getCurrentEscalationLevel(),
+                    incident.getAssignedUser() == null ? null : incident.getAssignedUser().getId(),
+                    incident.getNextEscalationAt());
+            try {
+                advanceToNextLevel(incident, now, "Acknowledgement deadline expired");
+            } catch (RuntimeException exception) {
+                log.error("Automatic escalation failed for incident {} at level {}", incident.getId(),
+                        incident.getCurrentEscalationLevel(), exception);
+                throw exception;
+            }
         }
     }
 
@@ -72,6 +86,7 @@ public class EscalationService {
     private void advanceToNextLevel(Incident incident, LocalDateTime now, String cause) {
         var policy = incident.getService().getTeam().getEscalationPolicy();
         if (policy == null) {
+            log.warn("Incident {} has no escalation policy; exhausting escalation", incident.getId());
             exhaustEscalation(incident, cause + "; no escalation policy is configured");
             return;
         }
@@ -90,6 +105,8 @@ public class EscalationService {
                 .orElse(null);
 
         if (nextLevel == null) {
+            log.info("Incident {} has no eligible level after {}; exhausting escalation",
+                    incident.getId(), currentLevel);
             exhaustEscalation(incident, cause + "; no further eligible escalation level is configured");
             return;
         }
@@ -104,6 +121,10 @@ public class EscalationService {
         incident.setAssignedUser(nextLevel.getUser());
         incident.setNextEscalationAt(followingLevel == null
                 ? null : now.plusMinutes(nextLevel.getTimeoutMinutes()));
+        log.info("Incident {} advancing to level {} and user {} ({}); followingLevel={}, nextEscalationAt={}",
+                incident.getId(), nextLevel.getLevel(), nextLevel.getUser().getId(),
+                nextLevel.getUser().getEmail(), followingLevel == null ? null : followingLevel.getLevel(),
+                incident.getNextEscalationAt());
 
         IncidentEvent event = new IncidentEvent(
                 incident,
@@ -113,8 +134,10 @@ public class EscalationService {
                         + " (level " + nextLevel.getLevel() + ")"
         );
         incident.addEvent(event);
-        incidentEventRepository.save(event);
-        incidentRepository.save(incident);
+        incidentEventRepository.saveAndFlush(event);
+        incidentRepository.saveAndFlush(incident);
+        log.info("Incident {} escalation changes flushed at level {} to user {}", incident.getId(),
+                incident.getCurrentEscalationLevel(), incident.getAssignedUser().getId());
     }
 
     private void exhaustEscalation(Incident incident, String description) {
@@ -126,7 +149,8 @@ public class EscalationService {
                 description
         );
         incident.addEvent(event);
-        incidentEventRepository.save(event);
-        incidentRepository.save(incident);
+        incidentEventRepository.saveAndFlush(event);
+        incidentRepository.saveAndFlush(incident);
+        log.info("Incident {} escalation exhaustion changes flushed", incident.getId());
     }
 }

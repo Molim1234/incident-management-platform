@@ -177,11 +177,11 @@
         applyResolvedControls();
     };
 
-    const loadIncidents = async () => {
+    const loadIncidents = async (silent = false) => {
         const container = document.querySelector('[data-incident-list]');
         const source = container?.dataset.source;
         if (!container || !source) return;
-        setLoading(container);
+        if (!silent) setLoading(container);
         try {
             const result = source === 'dashboard'
                 ? await api('/api/user/dashboard')
@@ -327,5 +327,7 @@
     else loadIncidents();
 
     window.setInterval(updateCountdowns, 1000);
-    if (view === 'incoming') window.setInterval(loadIncidents, 30000);
+    if (['active', 'incoming', 'dashboard'].includes(view)) {
+        window.setInterval(() => loadIncidents(true), 30000);
+    }
 })();

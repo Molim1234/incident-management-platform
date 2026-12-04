@@ -2,7 +2,7 @@
 package com.example.demo.dto;
 
 import jakarta.validation.constraints.NotNull;
-import jakarta.validation.constraints.PositiveOrZero;
+import jakarta.validation.constraints.Positive;
 
 import java.util.UUID;
 
@@ -12,7 +12,7 @@ public class AddEscalationLevelRequest {
     private UUID userId;
 
     @NotNull(message = "Timeout minutes is required")
-    @PositiveOrZero(message = "Timeout minutes must be zero or greater")
+    @Positive(message = "Timeout minutes must be greater than zero")
     private Integer timeoutMinutes;
 
     public AddEscalationLevelRequest() {

@@ -32,9 +32,9 @@ public class EscalationPolicyService {
 
 
     @Transactional
-    public void addEscalationLevel(UUID teamId, AddEscalationLevelRequest addEscalationLevelRequest) {
+    public Integer addEscalationLevel(UUID teamId, AddEscalationLevelRequest addEscalationLevelRequest) {
 
-        var policy = escalationPolicyRepository.findByTeam_Id(teamId)
+        var policy = escalationPolicyRepository.findByTeam_IdForUpdate(teamId)
                 .orElseThrow(() -> new NoSuchElementException("Escalation policy not found"));
 
         var team = policy.getTeam();
@@ -101,6 +101,7 @@ public class EscalationPolicyService {
 
             incidentRepository.save(incident);
         }
+        return nextLevel;
     }
 
     @Transactional

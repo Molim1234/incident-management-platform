@@ -14,7 +14,8 @@
     const response = await fetch(url,{credentials:'same-origin',...options,headers});
     if (!response.ok) { let message=`Request failed (${response.status})`; try { const body=await response.json(); message=body.message || body.detail || body.error || message; } catch { try { message=(await response.text()) || message; } catch {} } throw new Error(message); }
     if (response.status===204) return null;
-    return response.json();
+    const responseText=await response.text();
+    return responseText ? JSON.parse(responseText) : null;
   }
   function showError(container, message) { if (container) container.innerHTML=`<tr><td colspan="12" class="empty-row error-text">${esc(message)}</td></tr>`; }
   function statusBadge(status) { return `<span class="status-badge status-${esc(String(status||'UNKNOWN').toLowerCase())}">${esc(status||'UNKNOWN')}</span>`; }
@@ -145,7 +146,20 @@
     } catch(e) { message(e.message,true); }
   }
   function message(text,error=false) { const el=document.getElementById('action-message'); if(el){el.textContent=text;el.className=`action-message ${error?'error-text':'success-text'}`;} }
-  async function submitForm(form,endpoint,method='POST') { const body=Object.fromEntries(new FormData(form)); if(form.querySelector('[name="active"]')) body.active=!!form.querySelector('[name="active"]').checked; if(body.password==='') delete body.password; await api(endpoint,{method,body:JSON.stringify(body)}); message('Saved successfully.'); form.reset(); await loadConfiguration(); }
+  async function submitForm(form,endpoint,method='POST') {
+    const body=Object.fromEntries(new FormData(form));
+    if(form.querySelector('[name="active"]'))body.active=!!form.querySelector('[name="active"]').checked;
+    if(body.password==='')delete body.password;
+    if(body.escalationTimeoutMinutes==='')delete body.escalationTimeoutMinutes;
+    if(body.escalationTimeoutMinutes!==undefined)body.escalationTimeoutMinutes=Number(body.escalationTimeoutMinutes);
+    const result=await api(endpoint,{method,body:JSON.stringify(body)});
+    const success=form.id==='create-user-form'
+      ? (result?.escalationLevel?`User created successfully. Escalation Level ${result.escalationLevel} assigned.`:'User created successfully.')
+      : 'Saved successfully.';
+    message(success);
+    form.reset();
+    await loadConfiguration();
+  }
   async function loadServiceActivation(id,active) { const response=await api(`/api/admin/services/${id}/active`,{method:'PATCH',body:JSON.stringify({active})}); await loadConfiguration(); }
 
   document.addEventListener('click',async e=>{

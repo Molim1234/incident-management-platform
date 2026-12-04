@@ -6,6 +6,7 @@ import com.example.demo.repository.IncidentRepository;
 import jakarta.persistence.LockModeType;
 import org.junit.jupiter.api.Test;
 import org.springframework.data.jpa.repository.Lock;
+import org.springframework.data.jpa.repository.Query;
 
 import java.time.LocalDateTime;
 import java.util.List;
@@ -33,8 +34,8 @@ class EscalationServiceTest {
         assertEquals("next@example.test", incident.getAssignedUser().getEmail());
         assertNotNull(incident.getNextEscalationAt());
         assertTrue(incident.getNextEscalationAt().isAfter(LocalDateTime.now()));
-        verify(incidents).save(incident);
-        verify(events).save(argThat(event -> event.getEventType() == IncidentEventType.ESCALATED));
+        verify(incidents).saveAndFlush(incident);
+        verify(events).saveAndFlush(argThat(event -> event.getEventType() == IncidentEventType.ESCALATED));
     }
 
     @Test
@@ -52,8 +53,8 @@ class EscalationServiceTest {
         assertNull(incident.getNextEscalationAt());
         verify(events).save(argThat(event -> event.getEventType() == IncidentEventType.REJECTED
                 && event.getDescription().contains("Cannot access this service")));
-        verify(events).save(argThat(event -> event.getEventType() == IncidentEventType.ESCALATION_EXHAUSTED));
-        verify(incidents).save(incident);
+        verify(events).saveAndFlush(argThat(event -> event.getEventType() == IncidentEventType.ESCALATION_EXHAUSTED));
+        verify(incidents).saveAndFlush(incident);
     }
 
     @Test
@@ -64,6 +65,55 @@ class EscalationServiceTest {
 
         assertNotNull(lock);
         assertEquals(LockModeType.PESSIMISTIC_WRITE, lock.value());
+    }
+
+    @Test
+    void overdueQueryRequiresOpenStatusAndDeadlineAtOrBeforeCurrentTime() throws Exception {
+        Query query = IncidentRepository.class
+                .getMethod("findOverdueIncidentsForEscalationForUpdate", IncidentStatus.class, LocalDateTime.class)
+                .getAnnotation(Query.class);
+
+        assertNotNull(query);
+        assertTrue(query.value().contains("i.status = :status"));
+        assertTrue(query.value().contains("i.nextEscalationAt is not null"));
+        assertTrue(query.value().contains("i.nextEscalationAt <= :now"));
+    }
+
+    @Test
+    void overdueSingleLevelIncidentIsExhaustedWithoutInventingAnotherAssignee() {
+        IncidentRepository incidents = mock(IncidentRepository.class);
+        IncidentEventRepository events = mock(IncidentEventRepository.class);
+        EscalationService service = new EscalationService(incidents, events);
+        Incident incident = incidentWithPolicy(false);
+        when(incidents.findOverdueIncidentsForEscalationForUpdate(eq(IncidentStatus.OPEN), any()))
+                .thenReturn(List.of(incident));
+
+        service.checkIncidentsForEscalation();
+
+        assertNull(incident.getAssignedUser());
+        assertNull(incident.getNextEscalationAt());
+        assertEquals(1, incident.getCurrentEscalationLevel());
+        verify(incidents).saveAndFlush(incident);
+        verify(events).saveAndFlush(argThat(event -> event.getEventType() == IncidentEventType.ESCALATION_EXHAUSTED));
+    }
+
+    @Test
+    void overdueLevelTwoIncidentMovesToLevelThreeRatherThanRepeatingLevelTwo() {
+        IncidentRepository incidents = mock(IncidentRepository.class);
+        IncidentEventRepository events = mock(IncidentEventRepository.class);
+        EscalationService service = new EscalationService(incidents, events);
+        Incident incident = incidentWithPolicy(true);
+        incident.setCurrentEscalationLevel(2);
+        incident.setAssignedUser(incident.getService().getTeam().getEscalationPolicy().getLevels().get(1).getUser());
+        when(incidents.findOverdueIncidentsForEscalationForUpdate(eq(IncidentStatus.OPEN), any()))
+                .thenReturn(List.of(incident));
+
+        service.checkIncidentsForEscalation();
+
+        assertEquals(3, incident.getCurrentEscalationLevel());
+        assertEquals("following@example.test", incident.getAssignedUser().getEmail());
+        assertNull(incident.getNextEscalationAt());
+        verify(incidents).saveAndFlush(incident);
     }
 
     @Test
