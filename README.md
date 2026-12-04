@@ -133,6 +133,8 @@ Administrator pages are served under `/admin` and `/dashboard`. The dashboard in
 
 ![Administrator All Incidents page with search and filtering controls](docs/images/admin-all-incidents.png)
 
+![Incident Analytics dashboard showing MTTA, MTTR, resolution rate, and incident charts](docs/images/admin-incident-analytics.png)
+
 - An overview of incident counts and recent incidents.
 - Incident search, status and ownership filters, pagination, and incident detail/timeline views.
 - Manual incident reassignment and escalation.
