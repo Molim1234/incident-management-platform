@@ -144,6 +144,8 @@ Administrator pages are served under `/admin` and `/dashboard`. The dashboard in
 
 User pages are served under `/user`. An authenticated user can view their dashboard, incoming incidents, active incidents, resolved incidents, and profile. Incident actions are scoped to incidents assigned to the authenticated user and include acknowledgement, rejection with a reason, and resolution. Incident events and escalation deadlines are included in the incident view.
 
+![User dashboard showing incidents assigned to the signed-in user](docs/images/user-dashboard-overview.png)
+
 ## 11. Installation and Setup Instructions
 
 ### Prerequisites
