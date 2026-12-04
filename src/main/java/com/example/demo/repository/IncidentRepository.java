@@ -98,6 +98,11 @@ public interface IncidentRepository extends JpaRepository<Incident, UUID>, JpaSp
             @Param("now") LocalDateTime now
     );
 
+    List<Incident> findByService_Team_IdAndStatusAndNextEscalationAtIsNull(
+            UUID teamId,
+            IncidentStatus status
+    );
+
     List<Incident> findIncidentsByStatus(IncidentStatus status);
 
     long countAllByStatus(IncidentStatus status);

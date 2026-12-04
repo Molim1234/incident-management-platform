@@ -14,6 +14,7 @@ import org.springframework.stereotype.Service;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.NoSuchElementException;
+import java.util.UUID;
 
 @Service
 public class AlertService {
@@ -70,8 +71,11 @@ public class AlertService {
             incident.setAssignedUser(firstLevelUser);
             incident.setCurrentEscalationLevel(1);
 
+
+            UUID firstLevelUserId = firstLevelUser.getId();
             boolean hasNextLevel = levels.stream()
-                    .anyMatch(level -> level.getLevel() == 2);
+                    .filter(level -> level.getLevel() > 1)
+                    .anyMatch(level -> !level.getUser().getId().equals(firstLevelUserId));
             if (hasNextLevel) {
                 EscalationLevel firstLevel = levels.stream()
                         .filter(level -> level.getLevel() == 1)

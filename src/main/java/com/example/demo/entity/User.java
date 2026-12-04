@@ -21,7 +21,6 @@ public class User {
     @Column(nullable = false, unique = true)
     private String email;
 
-    // Nullable for compatibility with users already stored before authentication was added.
     @Column(name = "password_hash")
     private String passwordHash;
 
